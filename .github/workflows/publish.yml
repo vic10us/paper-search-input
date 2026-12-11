@@ -1,0 +1,45 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing (OIDC) + provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      # Tests run in real Chromium. No cache here: the release job always installs fresh.
+      - name: Install Chromium for tests
+        timeout-minutes: 16
+        run: |
+          # Retry: apt/CDN downloads occasionally stall on hosted runners.
+          for attempt in 1 2 3; do
+            if [ "false" = "true" ]; then
+              timeout 300 npx playwright install-deps chromium && exit 0
+            else
+              timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0
+            fi
+            echo "::warning::Chromium install attempt $attempt failed or stalled; retrying"
+          done
+          exit 1
+      - name: Check tag matches package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      # prepublishOnly runs typecheck, tests and build.
+      - run: npm publish

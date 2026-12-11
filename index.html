@@ -1,17 +1,348 @@
 <!doctype html>
-<html>
-<head>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>search-input: a themeable search field web component</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" src="/src/search-input.ts"></script>
+    <style>
+      :root {
+        --page: #f4f5f7;
+        --ink: #15171c;
+        --ink-soft: #5a606b;
+        --rule: #dcdfe5;
+        --sans: "Schibsted Grotesk", system-ui, sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, monospace;
+        color-scheme: light;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { margin: 0; background: var(--page); color: var(--ink); font: 400 1rem/1.55 var(--sans); }
+      a { color: inherit; text-underline-offset: 0.2em; }
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      code { font-family: var(--mono); font-size: 0.88em; }
 
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      .page { width: min(100% - 2.5rem, 76rem); margin: 0 auto; padding-block: 2.5rem 4rem; }
+      header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+      header.top h1 { margin: 0; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.015em; }
+      header.top nav { display: flex; gap: 1.25rem; font-size: 0.95rem; }
+      .lede { max-width: 62ch; margin: 0.6rem 0 1.75rem; color: var(--ink-soft); font-size: 1.05rem; }
 
-  <script src="../../node_modules/@webcomponents/webcomponentsjs/webcomponents-bundle.js"></script>
-  <script type="module" src="../../node_modules/@polymer/iron-component-page/iron-component-page.js"></script>
+      /* Controls strip */
+      .controls {
+        display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; align-items: center;
+        padding: 0.9rem 1.1rem; margin-bottom: 1.5rem;
+        background: #fff; border: 1px solid var(--rule); border-radius: 10px; font-size: 0.95rem;
+      }
+      .controls label { display: inline-flex; align-items: center; gap: 0.5rem; }
+      .controls input[type="text"] {
+        width: 12rem; padding: 0.35rem 0.55rem; border: 1px solid var(--rule); border-radius: 6px; font: inherit;
+      }
+      .controls input[type="color"] { width: 2.2rem; height: 1.7rem; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: none; }
+      .controls button { padding: 0.35rem 0.7rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
 
-</head>
-<body unresolved>
+      /* Gallery: each theme in a small mock of where it belongs */
+      .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+      .scene { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; background: #fff; }
+      .scene > h2 {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+        margin: 0; padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--rule);
+        font-size: 1rem; font-weight: 600;
+      }
+      .scene > h2 code { color: var(--ink-soft); font-weight: 400; }
+      .stage { min-height: 13rem; display: grid; }
 
-  <iron-component-page></iron-component-page>
+      /* flood: hero */
+      .hero { place-content: center; padding: 2rem 1.5rem; text-align: center; background: #fffaf5; }
+      .hero p { margin: 0 0 1rem; font-size: 1.35rem; font-weight: 600; letter-spacing: -0.01em; }
+      .hero search-input { width: min(26rem, 100%); font-size: 1.2rem; }
 
-</body>
+      /* outline: docs header */
+      .docs { grid-template-rows: auto 1fr; }
+      .docs .bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.1rem; border-bottom: 1px solid var(--rule); }
+      .docs .brand { font-weight: 700; }
+      .docs .bar search-input { margin-left: auto; width: 16rem; font-size: 0.92rem; --search-input-height: 2.35em; }
+      .docs .body { padding: 1.1rem; color: var(--ink-soft); font-size: 0.92rem; }
+      .docs .body .line { height: 0.6rem; margin: 0.55rem 0; border-radius: 4px; background: #eceef2; }
+
+      /* material: app bar */
+      .app { grid-template-rows: auto 1fr; background: #fdfbff; }
+      .app .appbar { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; }
+      .app .appbar strong { font-size: 1.15rem; font-weight: 600; }
+      .app search-input { flex: 1; }
+      .app .chips { display: flex; align-items: start; align-content: start; gap: 0.5rem; padding: 0 1.1rem 1.1rem; flex-wrap: wrap; }
+      .app .chip { padding: 0.3rem 0.75rem; border: 1px solid #cac4d0; border-radius: 8px; font-size: 0.85rem; color: #49454f; }
+
+      /* minimal: sidebar */
+      .side { grid-template-columns: 14rem 1fr; }
+      .side aside { padding: 1rem 0.8rem; background: #f7f7f8; border-right: 1px solid var(--rule); display: grid; align-content: start; gap: 0.9rem; }
+      .side aside search-input { width: 100%; font-size: 0.9rem; --search-input-height: 2.3em; }
+      .side aside ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; font-size: 0.9rem; }
+      .side aside li { padding: 0.35rem 0.6rem; border-radius: 6px; color: var(--ink-soft); }
+      .side aside li.on { background: #e9eaed; color: var(--ink); }
+      .side main { padding: 1rem; }
+      .side main .line { height: 0.6rem; margin: 0.55rem 0; border-radius: 4px; background: #eceef2; }
+
+      /* expand: toolbar */
+      .tools { grid-template-rows: auto 1fr; background: #fff; }
+      .tools .bar { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--rule); }
+      .tools .bar .tb { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border-radius: 8px; color: var(--ink-soft); font-size: 0.95rem; }
+      .tools .bar .sp { flex: 1; }
+      .tools .bar search-input { font-size: 0.95rem; --search-input-height: 2.3rem; }
+      .tools .sheet { margin: 1rem; border: 1px solid var(--rule); border-radius: 6px;
+        background: repeating-linear-gradient(#fff 0 1.9rem, var(--rule) 1.9rem calc(1.9rem + 1px)); }
+
+      /* terminal */
+      .term { place-content: center; padding: 1.5rem; background: #161b22; }
+      .term search-input { width: min(28rem, 100%); font-size: 0.95rem; }
+      .term .hint { margin: 0.75rem 0 0; color: #7d8590; font: 400 0.8rem var(--mono); }
+
+      /* spotlight */
+      .palette { place-content: center; padding: 2rem 1.5rem;
+        background: radial-gradient(120% 90% at 50% 0%, #e8ecf6, #cfd6e6); }
+      .palette search-input { width: min(30rem, 100%); font-size: 1rem; }
+
+      /* underline: editorial */
+      .edit { align-content: center; padding: 1.75rem 2rem; background: #fbfaf7; font-family: Georgia, "Iowan Old Style", serif; }
+      .edit h3 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 400; font-style: italic; color: var(--ink-soft); }
+      .edit search-input { width: 100%; --search-input-accent: #a3122a; }
+
+      .results { margin: 0; padding: 0 1.1rem 1rem; list-style: none; display: flex; align-content: flex-start; align-items: flex-start; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
+      .results li { padding: 0.2rem 0.6rem; border-radius: 999px; background: #ece6f0; color: #49454f; }
+      .results:empty::before { content: "No photos match."; color: var(--ink-soft); }
+
+      /* Event log + form */
+      .lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.25rem; }
+      .panel { background: #fff; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+      .panel > header { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--rule); }
+      .panel > header h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+      .panel > header button { border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 0.9rem; text-decoration: underline; cursor: pointer; }
+      .log {
+        margin: 0; height: 14rem; overflow: auto; padding: 0.9rem 1.1rem;
+        background: #15171c; color: #dfe3ea; font: 400 0.8rem/1.65 var(--mono);
+      }
+      .log:empty::before { content: "Type in any field, press Enter or Escape, or try / and Ctrl K."; opacity: 0.55; }
+      .log .ev { color: #ffb37a; }
+      .log .src { color: #8b93a1; }
+      .scene > h2 kbd { font: 500 0.8em var(--mono); padding: 0 0.35em; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; }
+      .formdemo { padding: 1.1rem; display: grid; gap: 0.9rem; }
+      .formdemo p { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .formdemo .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+      .formdemo button { padding: 0.55rem 1rem; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: inherit; cursor: pointer; }
+      .formdemo output { font: 400 0.88rem var(--mono); }
+
+      @media (max-width: 60rem) {
+        .gallery, .lower { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 34rem) {
+        .side { grid-template-columns: 1fr; }
+        .side main { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top">
+        <h1>&lt;search-input&gt;</h1>
+        <nav aria-label="Project links">
+          <a href="https://github.com/vic10us/paper-search-input">GitHub</a>
+          <a href="https://www.npmjs.com/package/@vic10us/search-input">npm</a>
+        </nav>
+      </header>
+      <p class="lede">
+        One search field, eight looks. Pick a theme with <code>theme="…"</code>, then adjust it with custom properties
+        and <code>::part()</code>. No framework and no dependencies.
+      </p>
+
+      <div class="controls" role="group" aria-label="Demo controls">
+        <label>Accent <input type="color" id="accent" value="#1a66e0" /></label>
+        <button type="button" id="accent-reset">Use each theme's default</button>
+        <label>Label <input type="text" id="label" value="" placeholder="Theme defaults" /></label>
+        <label><input type="checkbox" id="disabled" /> Disabled</label>
+      </div>
+
+      <div class="gallery">
+        <section class="scene" aria-labelledby="s-flood">
+          <h2 id="s-flood"><span>Flood, with typewriter <code>hints</code></span> <code>theme="flood"</code></h2>
+          <div class="stage hero">
+            <p>What are you looking for?</p>
+            <search-input theme="flood" label="Search 2,400 components" data-default-label="Search 2,400 components"
+              hints='["date picker","color swatch","infinite scroll","toast notification"]'></search-input>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-outline">
+          <h2 id="s-outline"><span>Outline (default). Press <kbd>/</kbd> to focus</span> <code>theme="outline"</code></h2>
+          <div class="stage docs">
+            <div class="bar">
+              <span class="brand">Docs</span>
+              <search-input label="Search the docs" data-default-label="Search the docs" shortcut="/"></search-input>
+            </div>
+            <div class="body">
+              Getting started
+              <div class="line" style="width: 92%"></div>
+              <div class="line" style="width: 78%"></div>
+              <div class="line" style="width: 85%"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-material">
+          <h2 id="s-material"><span>Material, with <code>live</code> search and <code>busy</code></span> <code>theme="material"</code></h2>
+          <div class="stage app">
+            <div class="appbar">
+              <strong>Photos</strong>
+              <search-input theme="material" label="Search your photos" data-default-label="Search your photos" live="250" id="photos"></search-input>
+            </div>
+            <ul class="results" id="photo-results" aria-live="polite"></ul>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-minimal">
+          <h2 id="s-minimal"><span>Minimal, with <code>recent</code> searches</span> <code>theme="minimal"</code></h2>
+          <div class="stage side">
+            <aside>
+              <search-input theme="minimal" label="Search mail" data-default-label="Search mail" recent="mail"></search-input>
+              <ul>
+                <li class="on">Inbox</li>
+                <li>Drafts</li>
+                <li>Sent</li>
+                <li>Archive</li>
+              </ul>
+            </aside>
+            <main>
+              <div class="line" style="width: 60%"></div>
+              <div class="line" style="width: 88%"></div>
+              <div class="line" style="width: 72%"></div>
+            </main>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-expand">
+          <h2 id="s-expand"><span>Expand</span> <code>theme="expand"</code></h2>
+          <div class="stage tools">
+            <div class="bar">
+              <span class="tb" aria-hidden="true"><b>B</b></span><span class="tb" aria-hidden="true"><i>I</i></span><span class="tb" aria-hidden="true"><u>U</u></span>
+              <span class="sp"></span>
+              <search-input theme="expand" label="Find in document" data-default-label="Find in document" shortcut="mod+f"></search-input>
+            </div>
+            <div class="sheet"></div>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-terminal">
+          <h2 id="s-terminal"><span>Terminal</span> <code>theme="terminal"</code></h2>
+          <div class="stage term">
+            <search-input theme="terminal" prompt="~ $" label="grep" data-default-label="grep"
+              hints='["grep -r TODO src","find . -name *.ts","git log --grep fix"]' recent="shell"></search-input>
+            <p class="hint">Hints type themselves while idle, then stop when you focus.</p>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-spotlight">
+          <h2 id="s-spotlight"><span>Spotlight</span> <code>theme="spotlight"</code></h2>
+          <div class="stage palette">
+            <search-input theme="spotlight" label="Type a command or search" data-default-label="Type a command or search"
+              shortcut="mod+k" recent="palette"></search-input>
+          </div>
+        </section>
+
+        <section class="scene" aria-labelledby="s-underline">
+          <h2 id="s-underline"><span>Underline</span> <code>theme="underline"</code></h2>
+          <div class="stage edit">
+            <h3>Forty years of essays, letters and reviews</h3>
+            <search-input theme="underline" label="Search the archive" data-default-label="Search the archive"></search-input>
+          </div>
+        </section>
+      </div>
+
+      <div class="lower">
+        <section class="panel" aria-labelledby="events-h">
+          <header><h2 id="events-h">Events</h2><button type="button" id="clear-log">Clear</button></header>
+          <pre class="log" id="log"></pre>
+        </section>
+
+        <section class="panel" aria-labelledby="form-h">
+          <header><h2 id="form-h">Inside a form</h2></header>
+          <form class="formdemo" id="form" action="/search" method="get">
+            <p>Press Enter to submit. The field is named <code>q</code>, like the 3.x version.</p>
+            <div class="row">
+              <search-input name="q" label="Search" value="web components"></search-input>
+              <button type="submit">Search</button>
+              <button type="reset" style="background: none; color: var(--ink); border: 1px solid var(--rule)">Reset</button>
+            </div>
+            <output id="submitted" aria-live="polite"></output>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const all = () => document.querySelectorAll('.gallery search-input');
+
+      // Controls
+      const accent = $('accent');
+      accent.addEventListener('input', () => all().forEach((el) => el.style.setProperty('--search-input-accent', accent.value)));
+      $('accent-reset').addEventListener('click', () => all().forEach((el) => el.style.removeProperty('--search-input-accent')));
+      $('label').addEventListener('input', (e) =>
+        all().forEach((el) => (el.label = e.target.value || el.dataset.defaultLabel)),
+      );
+      $('disabled').addEventListener('change', (e) => all().forEach((el) => (el.disabled = e.target.checked)));
+
+      // Event log
+      const log = $('log');
+      const write = (type, el, detail) => {
+        const line = document.createElement('div');
+        line.append(
+          Object.assign(document.createElement('span'), { className: 'ev', textContent: type.padEnd(7) }),
+          Object.assign(document.createElement('span'), { className: 'src', textContent: ` ${el.theme.padEnd(8)} ` }),
+          JSON.stringify(detail),
+        );
+        log.prepend(line);
+      };
+      document.querySelectorAll('search-input').forEach((el) => {
+        el.addEventListener('search', (e) => write('search', el, e.detail));
+        el.addEventListener('clear', (e) => write('clear', el, e.detail));
+        el.addEventListener('input', () => write('input', el, { value: el.value }));
+        el.addEventListener('change', () => write('change', el, { value: el.value }));
+      });
+      // Live search with a fake 450 ms backend.
+      const PHOTOS = ['Beach, Tofino', 'Beach, Lisbon', 'Birthday cake', 'Bike ride', 'Mountain lake', 'Night market',
+        'Snow day', 'Sunset pier', 'Street food', 'Garden party', 'Graduation', 'Harbour boats'];
+      const photos = $('photos'), results = $('photo-results');
+      const show = (list) => results.replaceChildren(...list.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+      show(PHOTOS.slice(0, 6));
+      let req = 0;
+      photos.addEventListener('search', async (e) => {
+        const id = ++req, q = e.detail.value.trim().toLowerCase();
+        photos.busy = true;
+        await new Promise((r) => setTimeout(r, 450));
+        if (id !== req) return;
+        photos.busy = false;
+        show(q ? PHOTOS.filter((p) => p.toLowerCase().includes(q)) : PHOTOS.slice(0, 6));
+      });
+
+      // Give the recent-search fields something to show on first visit.
+      const seed = (key, list) => localStorage.getItem(key) ?? localStorage.setItem(key, JSON.stringify(list));
+      seed('search-input:recent:mail', ['invoice march', 'flight confirmation', 'from:sam']);
+      seed('search-input:recent:palette', ['Open settings', 'Toggle dark mode', 'Go to file']);
+      seed('search-input:recent:shell', ['grep -r useEffect', 'ls -la']);
+
+      $('clear-log').addEventListener('click', () => (log.textContent = ''));
+
+      // Form: show what would be submitted instead of navigating away.
+      $('form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        $('submitted').textContent = 'GET /search?' + new URLSearchParams(new FormData(e.target));
+      });
+      $('form').addEventListener('reset', () => ($('submitted').textContent = ''));
+    </script>
+  </body>
 </html>
