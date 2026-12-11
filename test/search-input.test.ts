@@ -235,6 +235,15 @@ describe('<search-input>', () => {
       expect(document.activeElement).toBe(host.querySelector('search-input'));
     });
 
+    it('Shift is strict for modifier shortcuts but optional for bare keys', () => {
+      const host = mount('<search-input shortcut="ctrl+k"></search-input><search-input id="q" shortcut="?"></search-input>');
+      const [ctrlK, question] = host.querySelectorAll('search-input');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'K', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+      expect(document.activeElement).not.toBe(ctrlK);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }));
+      expect(document.activeElement).toBe(question);
+    });
+
     it('shows the shortcut as a key cap', () => {
       const el = make('shortcut="/"');
       expect(el.shadowRoot!.querySelector('.shortcut')!.textContent).toBe('/');

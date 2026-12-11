@@ -871,8 +871,11 @@ export class SearchInput extends HTMLElement {
     const s = this.#shortcut;
     if (!s || this.#input.disabled || e.defaultPrevented || e.repeat) return;
     if (e.key.toLowerCase() !== s.key) return;
-    if (e.ctrlKey !== s.ctrl || e.metaKey !== s.meta || e.altKey !== s.alt || (s.shift && !e.shiftKey)) return;
     const bare = !s.ctrl && !s.meta && !s.alt;
+    if (e.ctrlKey !== s.ctrl || e.metaKey !== s.meta || e.altKey !== s.alt) return;
+    // Shift is strict for modifier shortcuts (ctrl+k must not fire on ctrl+shift+k), but a bare
+    // key like "?" or "/" may need Shift on some keyboard layouts, so only require it when asked.
+    if (bare ? s.shift && !e.shiftKey : e.shiftKey !== s.shift) return;
     // A bare key like "/" must not steal typing from other fields.
     if (bare && isEditable(e.composedPath()[0])) return;
     if (this.matches(':focus-within')) return;

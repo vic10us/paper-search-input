@@ -26,11 +26,7 @@ jobs:
         run: |
           # Retry: apt/CDN downloads occasionally stall on hosted runners.
           for attempt in 1 2 3; do
-            if [ "false" = "true" ]; then
-              timeout 300 npx playwright install-deps chromium && exit 0
-            else
-              timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0
-            fi
+            timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0
             echo "::warning::Chromium install attempt $attempt failed or stalled; retrying"
           done
           exit 1
