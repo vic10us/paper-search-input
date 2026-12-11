@@ -1,38 +1,64 @@
 {
-  "description": "An element providing a paper-input-like search, inspired by the search element on https://customelements.io",
+  "name": "@vic10us/search-input",
+  "version": "4.0.0",
+  "description": "A zero-dependency, themeable search field web component: outline, flood, Material and minimal looks, form-associated",
   "keywords": [
-    "web-component",
-    "polymer",
-    "seed",
+    "web-components",
+    "custom-element",
     "search",
-    "input"
+    "input",
+    "search-box",
+    "form-associated",
+    "themeable"
   ],
-  "homepage": "https://github.com/vic10us/paper-search-input/",
-  "name": "@vic10us/paper-search-input",
-  "version": "3.0.0",
-  "resolutions": {
-    "inherits": "2.0.3",
-    "samsam": "1.1.3",
-    "supports-color": "3.1.2",
-    "type-detect": "1.0.0"
+  "homepage": "https://github.com/vic10us/paper-search-input",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vic10us/paper-search-input.git"
   },
-  "main": "paper-search-input.js",
   "author": "Keith Hill <keith@dexs.ca>",
   "license": "BSD-3-Clause",
-  "dependencies": {
-    "@polymer/polymer": "^3.0.0",
-    "@polymer/iron-input": "^3.0.0",
-    "@polymer/iron-icon": "^3.0.0",
-    "@polymer/iron-icons": "^3.0.0",
-    "@polymer/iron-iconset-svg": "^3.0.0",
-    "@polymer/iron-resizable-behavior": "^3.0.0",
-    "@polymer/iron-flex-layout": "^3.0.0",
-    "@polymer/paper-icon-button": "^3.0.0"
+  "type": "module",
+  "main": "./dist/search-input.js",
+  "module": "./dist/search-input.js",
+  "types": "./dist/search-input.d.ts",
+  "unpkg": "./dist/search-input.min.js",
+  "jsdelivr": "./dist/search-input.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/search-input.d.ts",
+      "default": "./dist/search-input.js"
+    },
+    "./min": "./dist/search-input.min.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": true,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^20.19.0 || >=22.12.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
-    "@polymer/iron-demo-helpers": "^3.0.0",
-    "@polymer/iron-component-page": "^4.0.0",
-    "wct-browser-legacy": "^1.0.1",
-    "@webcomponents/webcomponentsjs": "^2.0.0"
+    "@vitest/browser-playwright": "^4.1.12",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12"
   }
 }
